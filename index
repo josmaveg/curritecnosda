@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor Curricular CyL — Decretos 39-40/2022</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;0,9..40,900;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & TOKENS ──────────────────────────────────── */
+:root{
+  --bg:#0d1018; --p1:#131720; --p2:#181d2b; --p3:#1e2438;
+  --b1:#252c42; --b2:#2f3852;
+  --acc:#6c8fff; --amber:#f5a623; --sky:#38bdf8;
+  --ora:#fb923c; --pur:#a78bfa; --grn:#4ade80; --red:#f87171;
+  --tx:#dde2f0; --tx2:#8b93b0; --tx3:#5a6380;
+  --rh:48px; /* row height topbar */
+  --lw:52%;  /* left column width */
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);
+  font-family:'DM Sans',sans-serif;font-size:13px}
+button{cursor:pointer;font-family:inherit}
+
+/* ── SCROLLBAR ─────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b1);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--b2)}
+
+/* ── LAYOUT ────────────────────────────────────────── */
+#shell{display:flex;flex-direction:column;height:100vh}
+
+/* TOP BAR */
+#top{
+  height:var(--rh);flex-shrink:0;
+  background:var(--p1);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:10px;padding:0 14px;z-index:200;
+}
+.logo{font-weight:900;font-size:14px;color:var(--acc);letter-spacing:-.3px;white-space:nowrap}
+.decree-tag{font-size:9px;color:var(--tx3);font-weight:500;white-space:nowrap;border-left:1px solid var(--b1);padding-left:10px}
+#subSel{
+  background:var(--p2);border:1px solid var(--b1);color:var(--tx);
+  padding:5px 10px;border-radius:7px;font-family:inherit;font-size:12px;font-weight:700;
+  min-width:260px;outline:none;cursor:pointer;transition:border-color .15s;
+}
+#subSel:focus{border-color:var(--acc)}
+#subSel option,#subSel optgroup{background:var(--p2)}
+.sp{flex:1}
+.btn{
+  background:var(--p2);border:1px solid var(--b1);color:var(--tx2);
+  padding:5px 12px;border-radius:7px;font-size:11px;font-weight:700;
+  transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:5px;
+}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+.btn.cta{background:var(--acc);border-color:var(--acc);color:#06080f}
+.btn.cta:hover{background:#8aabff;color:#06080f}
+
+/* BODY = left | right */
+#body{display:flex;flex:1;overflow:hidden}
+
+/* ── LEFT PANEL ─────────────────────────────────────── */
+#left{width:var(--lw);flex-shrink:0;display:flex;flex-direction:column;
+  border-right:1px solid var(--b1);overflow:hidden}
+
+#lhead{
+  height:36px;flex-shrink:0;background:var(--p1);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:8px;padding:0 12px;
+}
+#lhead h2{font-size:12px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{background:var(--p2);border:1px solid var(--b1);
+  font-size:9px;font-weight:700;color:var(--tx3);padding:1px 7px;border-radius:20px;
+  font-family:'DM Mono',monospace;white-space:nowrap}
+.pill.eso{color:#6c8fff;border-color:rgba(108,143,255,.25);background:rgba(108,143,255,.07)}
+.pill.bach{color:var(--amber);border-color:rgba(245,166,35,.25);background:rgba(245,166,35,.07)}
+.pill.sel{color:var(--amber);border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.08)}
+
+/* empty state */
+#lempty{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;color:var(--tx3);padding:32px;text-align:center;
+}
+#lempty svg{opacity:.1;width:56px;height:56px}
+#lempty p{font-size:12px;line-height:1.7;max-width:260px}
+
+/* table */
+#twrap{flex:1;overflow-y:auto;overflow-x:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{
+  position:sticky;top:0;background:#0a0d16;z-index:10;
+  padding:6px 8px;font-size:9px;font-weight:700;letter-spacing:.7px;
+  text-transform:uppercase;color:var(--tx3);text-align:left;
+  border-bottom:1px solid var(--b1);white-space:nowrap;
+}
+th.c-sel{width:30px;text-align:center}
+th.c-num{width:46px;text-align:center}
+th.c-ce{width:24%}
+th.c-txt{} /* auto */
+th.c-t{width:76px;text-align:center}
+tbody tr{border-bottom:1px solid rgba(37,44,66,.7);transition:background .1s}
+tbody tr:hover{background:rgba(108,143,255,.04)}
+tbody tr.new-ce{border-top:2px solid var(--b1)}
+td{padding:6px 8px;vertical-align:top;overflow:hidden}
+td.c-sel{text-align:center;vertical-align:middle}
+td.c-sel input{width:14px;height:14px;accent-color:var(--acc);cursor:pointer}
+td.c-num{text-align:center;vertical-align:middle}
+.nbadge{display:inline-block;background:rgba(108,143,255,.12);color:var(--acc);
+  font-family:'DM Mono',monospace;font-size:9.5px;padding:2px 5px;border-radius:4px}
+td.c-ce{font-size:9px;font-weight:700;color:var(--tx3);text-transform:uppercase;
+  letter-spacing:.2px;line-height:1.4;word-break:break-word}
+td.c-txt{font-size:11px;color:var(--tx);line-height:1.5;word-break:break-word}
+td.c-t{vertical-align:middle}
+.tbtns{display:flex;gap:2px;justify-content:center}
+.tb{width:22px;height:20px;border-radius:4px;border:none;
+  font-family:'DM Mono',monospace;font-size:9px;font-weight:700;transition:all .12s}
+.tb.b1{background:rgba(56,189,248,.1);color:var(--sky)}
+.tb.b1:hover{background:var(--sky);color:#000}
+.tb.b2{background:rgba(251,146,60,.1);color:var(--ora)}
+.tb.b2:hover{background:var(--ora);color:#000}
+.tb.b3{background:rgba(167,139,250,.1);color:var(--pur)}
+.tb.b3:hover{background:var(--pur);color:#000}
+
+/* ── RIGHT PANEL ─────────────────────────────────────── */
+#right{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* TRIMESTRES */
+#trims{display:flex;flex:1;overflow:hidden}
+.trim{flex:1;display:flex;flex-direction:column;border-right:1px solid var(--b1);min-width:0}
+.trim:last-child{border-right:none}
+.trim-hd{
+  height:36px;flex-shrink:0;background:var(--p1);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:7px;padding:0 10px;
+}
+.tdot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.tdot.d1{background:var(--sky)}.tdot.d2{background:var(--ora)}.tdot.d3{background:var(--pur)}
+.tlbl{font-size:11px;font-weight:900;letter-spacing:-.2px}
+.tsub{font-size:9px;color:var(--tx3);margin-left:auto}
+.tcnt{font-family:'DM Mono',monospace;font-size:10px;color:var(--tx3);
+  background:var(--p2);border:1px solid var(--b1);padding:1px 5px;border-radius:10px}
+.trim-body{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px}
+.trim-none{
+  border:1px dashed var(--b1);border-radius:7px;flex:1;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--tx3);font-size:10px;min-height:50px;margin:2px
+}
+.cc{
+  background:var(--p2);border:1px solid var(--b1);border-radius:6px;
+  padding:6px 8px;position:relative;border-left:3px solid;
+  animation:pop .18s cubic-bezier(.175,.885,.32,1.275);
+}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.cc.c1{border-left-color:var(--sky)}.cc.c2{border-left-color:var(--ora)}.cc.c3{border-left-color:var(--pur)}
+.cc .cn{font-family:'DM Mono',monospace;font-size:9px;color:var(--acc);margin-bottom:2px}
+.cc .cce{font-size:8px;color:var(--tx3);text-transform:uppercase;letter-spacing:.2px;font-weight:700;margin-bottom:2px;line-height:1.3}
+.cc .ct{font-size:10px;color:var(--tx);line-height:1.4}
+.cc .xbtn{
+  position:absolute;top:3px;right:3px;width:14px;height:14px;
+  background:none;border:none;color:var(--tx3);font-size:13px;line-height:1;
+  display:flex;align-items:center;justify-content:center;border-radius:3px;
+  opacity:0;transition:opacity .12s;
+}
+.cc:hover .xbtn{opacity:1}
+.cc .xbtn:hover{background:var(--red);color:#fff}
+
+/* ── BOTTOM BAR ─────────────────────────────────────── */
+#bot{
+  height:28px;flex-shrink:0;background:var(--p1);border-top:1px solid var(--b1);
+  display:flex;align-items:center;padding:0 14px;gap:14px;
+}
+.bs{font-size:10px;color:var(--tx3);display:flex;align-items:center;gap:4px}
+.bs strong{color:var(--tx2);font-weight:700}
+.bdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* ── SdA OVERLAY ────────────────────────────────────── */
+#sda-overlay{
+  display:none;position:fixed;inset:0;background:rgba(8,10,16,.75);
+  z-index:500;backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;padding:20px;
+}
+#sda-overlay.open{display:flex}
+#sda-box{
+  background:var(--p1);border:1px solid var(--b2);border-radius:16px;
+  width:900px;max-width:100%;max-height:92vh;display:flex;flex-direction:column;
+  overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6);
+}
+#sda-top{
+  display:flex;align-items:center;gap:10px;padding:14px 18px;
+  border-bottom:1px solid var(--b1);flex-shrink:0;
+}
+#sda-top h3{font-size:14px;font-weight:900;color:var(--amber);flex:1}
+.sda-close{background:none;border:none;color:var(--tx3);font-size:20px;
+  padding:0 4px;transition:color .12s}
+.sda-close:hover{color:var(--tx)}
+
+/* tabs inside SdA */
+#sda-tabs{display:flex;gap:0;border-bottom:1px solid var(--b1);flex-shrink:0;background:var(--p2)}
+.stab{
+  padding:8px 16px;font-size:11px;font-weight:700;color:var(--tx3);
+  border:none;background:none;border-bottom:2px solid transparent;
+  transition:all .15s;cursor:pointer;white-space:nowrap;
+}
+.stab:hover{color:var(--tx2)}
+.stab.active{color:var(--amber);border-bottom-color:var(--amber)}
+
+#sda-content{flex:1;overflow-y:auto;padding:18px}
+
+/* SdA sections */
+.sda-section{display:none}.sda-section.active{display:block}
+
+/* SdA: overview */
+.sda-title-big{font-size:22px;font-weight:900;color:var(--amber);letter-spacing:-.4px;margin-bottom:6px}
+.sda-narr{font-size:12px;color:var(--tx2);line-height:1.7;font-style:italic;
+  border-left:3px solid var(--b2);padding-left:12px;margin-bottom:16px}
+.sda-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sda-block{background:var(--p2);border:1px solid var(--b1);border-radius:10px;padding:12px 14px}
+.sda-block h5{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.7px;
+  color:var(--acc);margin-bottom:8px}
+.sda-crit-item{border-left:3px solid rgba(245,166,35,.4);background:rgba(245,166,35,.05);
+  padding:6px 8px;border-radius:0 5px 5px 0;margin-bottom:5px}
+.sda-crit-item .cn{font-family:'DM Mono',monospace;font-size:9px;color:var(--amber);margin-bottom:2px}
+.sda-crit-item .ct{font-size:10px;color:var(--tx);line-height:1.4}
+
+/* SdA: sessions */
+.session-card{
+  background:var(--p2);border:1px solid var(--b1);border-radius:10px;
+  margin-bottom:10px;overflow:hidden;
+}
+.session-hd{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  cursor:pointer;user-select:none;transition:background .12s;
+}
+.session-hd:hover{background:var(--p3)}
+.snum{
+  width:26px;height:26px;border-radius:6px;background:rgba(108,143,255,.15);
+  color:var(--acc);font-weight:900;font-size:11px;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;font-family:'DM Mono',monospace;
+}
+.session-hd h4{font-size:12px;font-weight:700;flex:1}
+.session-hd .sdur{font-size:9px;color:var(--tx3);font-weight:500}
+.session-hd .sarr{font-size:12px;color:var(--tx3);transition:transform .2s}
+.session-hd.open .sarr{transform:rotate(180deg)}
+.session-body{
+  display:none;padding:0 14px 14px;border-top:1px solid var(--b1);
+}
+.session-body.open{display:block}
+.sphase{margin-top:10px}
+.sphase h6{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.7px;
+  color:var(--acc);margin-bottom:5px}
+.sphase ul{list-style:none;display:flex;flex-direction:column;gap:3px}
+.sphase ul li{font-size:11px;color:var(--tx2);line-height:1.5;
+  padding-left:12px;position:relative}
+.sphase ul li::before{content:"·";position:absolute;left:0;color:var(--acc)}
+.meto-badge{
+  display:inline-block;background:rgba(108,143,255,.12);color:var(--acc);
+  font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;margin:2px 2px 0 0;
+}
+
+/* SdA: rubric */
+.rubric-wrap{overflow-x:auto}
+.rubric{width:100%;border-collapse:collapse;font-size:10px}
+.rubric th{background:var(--p3);padding:7px 10px;text-align:left;font-size:9px;
+  font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--tx3);
+  border:1px solid var(--b1)}
+.rubric td{padding:7px 10px;border:1px solid var(--b1);vertical-align:top;
+  line-height:1.5;color:var(--tx2)}
+.rubric td:first-child{font-weight:700;color:var(--tx);white-space:nowrap}
+.rubric td.exc{background:rgba(74,222,128,.05);color:var(--grn)}
+.rubric td.suf{background:rgba(56,189,248,.05)}
+.rubric td.mei{background:rgba(251,146,60,.05)}
+.rubric td.ins{background:rgba(248,113,113,.05);color:var(--red)}
+.score-chip{
+  display:inline-block;background:rgba(245,166,35,.12);color:var(--amber);
+  font-family:'DM Mono',monospace;font-size:9px;font-weight:700;
+  padding:1px 6px;border-radius:4px;margin-left:4px;
+}
+
+/* SdA: exam */
+.exam-q{background:var(--p2);border:1px solid var(--b1);border-radius:8px;
+  padding:10px 12px;margin-bottom:8px}
+.exam-q .qt{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--acc);margin-bottom:4px;display:flex;justify-content:space-between}
+.exam-q p{font-size:11px;color:var(--tx);line-height:1.6}
+.exam-q .ans{margin-top:8px;padding-top:8px;border-top:1px solid var(--b1);
+  font-size:10px;color:var(--tx3);font-style:italic}
+
+/* print */
+@media print{
+  #top .btn,#left,#sda-overlay{display:none!important}
+  body,html{overflow:visible;height:auto}
+  #body{display:block}
+  #right{width:100%}
+  #trims{display:grid;grid-template-columns:repeat(3,1fr)}
+  .trim{border:1px solid #ddd;overflow:visible}
+  .trim-body{overflow:visible;max-height:none}
+}
+</style>
+</head>
+<body>
+<div id="shell">
+
+<!-- ── TOP BAR ── -->
+<div id="top">
+  <span class="logo">📐 Gestor Curricular CyL</span>
+  <span class="decree-tag">Decretos 39/2022 (ESO) · 40/2022 (Bach) · BOCyL 30-09-2022</span>
+  <select id="subSel">
+    <option value="">— Selecciona materia —</option>
+    <optgroup label="ESO — Materias obligatorias">
+      <option value="tyd1">Tecnología y Digitalización 1º ESO</option>
+      <option value="tyd3">Tecnología y Digitalización 3º ESO</option>
+    </optgroup>
+    <optgroup label="4º ESO — Materias optativas">
+      <option value="prog4">Programación Informática 4º ESO</option>
+      <option value="dig4">Digitalización 4º ESO</option>
+      <option value="tec4">Tecnología 4º ESO</option>
+    </optgroup>
+    <optgroup label="Bachillerato — Tecnología e Ingeniería">
+      <option value="tyi1">Tecnología e Ingeniería I (1º Bach)</option>
+      <option value="tyi2">Tecnología e Ingeniería II (2º Bach)</option>
+    </optgroup>
+    <optgroup label="Bachillerato — TIC">
+      <option value="tic1">TIC I (1º Bach)</option>
+      <option value="tic2">TIC II (2º Bach)</option>
+    </optgroup>
+  </select>
+  <span class="sp"></span>
+  <button class="btn cta" onclick="openSdA()">⚡ Generar SdA</button>
+  <button class="btn" onclick="selectAll()">☑ Sel. todo</button>
+  <button class="btn" onclick="window.print()">🖨 Imprimir</button>
+  <button class="btn danger" onclick="resetPlanner()">🗑 Limpiar</button>
+</div>
+
+<!-- ── BODY ── -->
+<div id="body">
+
+  <!-- LEFT: criteria table -->
+  <div id="left">
+    <div id="lhead">
+      <h2 id="ltitle">Selecciona una materia en el menú superior</h2>
+      <span class="sp"></span>
+      <span class="pill" id="ptotal" style="display:none">0 crit.</span>
+      <span class="pill sel" id="psel" style="display:none">0 sel.</span>
+      <span class="pill eso" id="plevel" style="display:none">ESO</span>
+    </div>
+    <div id="lempty">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm4 18H6V4h7v5h5v11zM9 13h6v1H9zm0 2h6v1H9zm0 2h4v1H9z"/></svg>
+      <p>Elige una materia. Verás aquí los <strong>criterios de evaluación literales</strong> del BOCyL para asignarlos a los tres trimestres.</p>
+    </div>
+    <div id="twrap" style="display:none">
+      <table>
+        <thead><tr>
+          <th class="c-sel">✓</th>
+          <th class="c-num">N.º</th>
+          <th class="c-ce">Competencia Específica</th>
+          <th class="c-txt">Criterio de Evaluación — texto literal Decreto 39-40/2022</th>
+          <th class="c-t">Trimestre</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RIGHT: planner -->
+  <div id="right">
+    <div id="trims">
+      <div class="trim">
+        <div class="trim-hd"><span class="tdot d1"></span><span class="tlbl">1er Trimestre</span><span class="tsub">Sep–Dic</span><span class="tcnt" id="cnt1">0</span></div>
+        <div class="trim-body" id="drop1"><div class="trim-none" id="en1">Sin criterios asignados</div></div>
+      </div>
+      <div class="trim">
+        <div class="trim-hd"><span class="tdot d2"></span><span class="tlbl">2º Trimestre</span><span class="tsub">Ene–Mar</span><span class="tcnt" id="cnt2">0</span></div>
+        <div class="trim-body" id="drop2"><div class="trim-none" id="en2">Sin criterios asignados</div></div>
+      </div>
+      <div class="trim">
+        <div class="trim-hd"><span class="tdot d3"></span><span class="tlbl">3er Trimestre</span><span class="tsub">Abr–Jun</span><span class="tcnt" id="cnt3">0</span></div>
+        <div class="trim-body" id="drop3"><div class="trim-none" id="en3">Sin criterios asignados</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── BOTTOM BAR ── -->
+<div id="bot">
+  <div class="bs"><span class="bdot" style="background:var(--grn)"></span><strong id="bmat">—</strong></div>
+  <div class="bs">Asignados: <strong id="btot">0</strong></div>
+  <div class="bs"><span class="bdot" style="background:var(--sky)"></span>T1: <strong id="bt1">0</strong></div>
+  <div class="bs"><span class="bdot" style="background:var(--ora)"></span>T2: <strong id="bt2">0</strong></div>
+  <div class="bs"><span class="bdot" style="background:var(--pur)"></span>T3: <strong id="bt3">0</strong></div>
+  <span class="sp"></span>
+  <span class="bs" style="font-size:9px">Decreto 39/2022 (ESO) · Decreto 40/2022 (Bachillerato) · BOCyL 30-09-2022</span>
+</div>
+
+</div><!-- /shell -->
+
+<!-- ── SdA OVERLAY ── -->
+<div id="sda-overlay">
+  <div id="sda-box">
+    <div id="sda-top">
+      <h3 id="sda-h">Situación de Aprendizaje</h3>
+      <button class="sda-close" onclick="closeSdA()">✕</button>
+    </div>
+    <div id="sda-tabs">
+      <button class="stab active" onclick="switchTab('overview')">📋 Descripción</button>
+      <button class="stab" onclick="switchTab('sessions')">📆 Sesiones</button>
+      <button class="stab" onclick="switchTab('rubric')">📊 Rúbrica</button>
+      <button class="stab" onclick="switchTab('exam')">📝 Examen / Prueba</button>
+    </div>
+    <div id="sda-content">
+      <div class="sda-section active" id="tab-overview"></div>
+      <div class="sda-section" id="tab-sessions"></div>
+      <div class="sda-section" id="tab-rubric"></div>
+      <div class="sda-section" id="tab-exam"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<script>
+// ── CURRICULUM DATA (literal BOCyL) ─────────────────────────
+const DATA = {
+
+tyd1:{name:"Tecnología y Digitalización 1º ESO",level:"ESO",rows:[
+  {ce:"CE1. Búsqueda crítica de información",num:"1.1",c:"Definir problemas o necesidades planteadas, buscando y contrastando información procedente de diferentes fuentes de manera crítica y segura."},
+  {ce:"CE1. Búsqueda crítica de información",num:"1.2",c:"Comprender y examinar productos tecnológicos de uso habitual a través del análisis de objetos y sistemas, empleando el método científico."},
+  {ce:"CE1. Búsqueda crítica de información",num:"1.3",c:"Adoptar medidas preventivas para la protección de los dispositivos, los datos y la salud personal, identificando problemas y riesgos relacionados con el uso de la tecnología y analizándolos de manera ética y crítica."},
+  {ce:"CE1. Búsqueda crítica de información",num:"1.4",c:"Redactar documentación de forma que se transmita la información técnica relativa a la solución creada de una manera organizada, utilizando medios digitales, como procesadores de textos y presentaciones a un nivel inicial."},
+  {ce:"CE2. Diseño de soluciones sostenibles",num:"2.1",c:"Idear y diseñar soluciones originales y eficaces a problemas definidos, aplicando conceptos, técnicas y procedimientos interdisciplinares, así como criterios de sostenibilidad, con actitud emprendedora, perseverante y creativa."},
+  {ce:"CE2. Diseño de soluciones sostenibles",num:"2.2",c:"Seleccionar, planificar y organizar los materiales y herramientas, así como las tareas necesarias para la construcción de una solución a un problema planteado, trabajando individualmente o en grupo de manera cooperativa y colaborativa."},
+  {ce:"CE2. Diseño de soluciones sostenibles",num:"2.3",c:"Registrar descriptiva y documentalmente el compendio de tareas, materiales y herramientas que conforman la solución generada, empleando medios digitales."},
+  {ce:"CE3. Fabricación y materiales",num:"3.1",c:"Fabricar objetos o modelos mediante la manipulación y conformación de materiales, empleando software, hardware, herramientas y máquinas adecuadas, aplicando los fundamentos de estructuras, mecanismos y electricidad básica, y respetando las normas de seguridad y salud."},
+  {ce:"CE3. Fabricación y materiales",num:"3.2",c:"Comprender y analizar los usos y el impacto ambiental asociados a la madera y los materiales de construcción, interpretando su importancia en la sociedad actual, empleando técnicas de investigación grupal y generando propuestas alternativas de uso cuando ello sea posible, desde una óptica constructiva y propositiva."},
+  {ce:"CE3. Fabricación y materiales",num:"3.3",c:"Manejar a nivel básico simuladores de distintos tipos de sistemas tecnológicos, creando soluciones e interpretando los resultados obtenidos."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.1",c:"Representar y comunicar el proceso de creación de un producto desde su diseño hasta su difusión, elaborando documentación técnica y gráfica con la ayuda de herramientas digitales."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.2",c:"Representar gráficamente esquemas, circuitos, planos y objetos, usando aplicaciones CAD 2D y 3D y software de modelado 2D y 3D."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.3",c:"Representar gráficamente esquemas, circuitos, planos y objetos en dos y tres dimensiones, de forma manual y digital, empleando adecuadamente las vistas, escalas y acotaciones, y respetando las normas UNE."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.4",c:"Difundir en entornos virtuales la idoneidad de productos para distintos propósitos, respetando la «etiqueta digital» (netiqueta) y comunicando interpersonalmente de modo eficaz."},
+  {ce:"CE5. Programación y pensamiento computacional",num:"5.1",c:"Describir, interpretar y diseñar soluciones a problemas informáticos a través de algoritmos y diagramas de flujo, aplicando los elementos y técnicas de programación de manera creativa, y respetando los derechos de autoría."},
+  {ce:"CE5. Programación y pensamiento computacional",num:"5.2",c:"Programar aplicaciones sencillas para distintos dispositivos (ordenadores, dispositivos móviles y otros) empleando los elementos de programación de manera apropiada, y aplicando herramientas de edición que añadan funcionalidades."},
+  {ce:"CE5. Programación y pensamiento computacional",num:"5.3",c:"Adoptar la reevaluación y la depuración de errores como elementos del proceso de aprendizaje, aplicando la realimentación de secuencias de programación, fomentando con ello la autoconfianza y la iniciativa."},
+  {ce:"CE6. Uso eficiente y seguro de dispositivos",num:"6.1",c:"Hacer un uso eficiente y seguro de los dispositivos digitales de uso cotidiano en la resolución de problemas sencillos, analizando los componentes y discriminando las tareas y eventos que los optimizan."},
+  {ce:"CE6. Uso eficiente y seguro de dispositivos",num:"6.2",c:"Crear contenidos, elaborar materiales y difundirlos en distintas plataformas, configurando correctamente las herramientas digitales habituales del entorno de aprendizaje, ajustándolas a sus necesidades y respetando los derechos de autor y la etiqueta digital."},
+  {ce:"CE6. Uso eficiente y seguro de dispositivos",num:"6.3",c:"Manejar y representar datos de diversas fuentes generando informes gráficos con distinto software."}
+]},
+
+tyd3:{name:"Tecnología y Digitalización 3º ESO",level:"ESO",rows:[
+  {ce:"CE1. Búsqueda crítica de información",num:"1.1",c:"Definir y desarrollar problemas o necesidades planteadas, buscando y contrastando información procedente de diferentes fuentes de manera crítica y segura, evaluando su fiabilidad y pertinencia."},
+  {ce:"CE1. Búsqueda crítica de información",num:"1.2",c:"Comprender, examinar y diseñar productos tecnológicos de uso habitual a través del análisis de objetos y sistemas, empleando el método científico y utilizando herramientas de simulación en la construcción de conocimiento."},
+  {ce:"CE1. Búsqueda crítica de información",num:"1.3",c:"Generar y describir documentalmente información técnica referente a la solución creada, de manera organizada y haciendo uso de medios digitales, como hojas de cálculo a nivel inicial, así como cualquier otro medio de difusión de la solución generada."},
+  {ce:"CE2. Diseño de soluciones sostenibles",num:"2.1",c:"Idear, crear y diseñar soluciones originales y eficaces a problemas definidos, aplicando conceptos, técnicas y procedimientos interdisciplinares contrastando con modelos de solución previos, así como criterios de sostenibilidad, con actitud emprendedora, perseverante y creativa."},
+  {ce:"CE2. Diseño de soluciones sostenibles",num:"2.2",c:"Registrar descriptiva y documentalmente el compendio de tareas, materiales y herramientas que conforman la solución generada, utilizando medios digitales contrastables por otras personas con necesidades similares."},
+  {ce:"CE3. Fabricación y materiales",num:"3.1",c:"Fabricar objetos o modelos mediante la manipulación y conformación de materiales, empleando software, hardware, herramientas y máquinas adecuadas, aplicando los fundamentos de electricidad y electrónica básica, respetando las normas de seguridad y salud, y atendiendo a la mejora de la experiencia de usuario."},
+  {ce:"CE3. Fabricación y materiales",num:"3.2",c:"Comprender y analizar el impacto ambiental asociado a los materiales plásticos, cerámicos, textiles y compuestos, empleando técnicas de investigación grupal y generando propuestas alternativas de uso cuando ello sea posible, desde una óptica proactiva y propositiva que tenga en cuenta los objetivos de desarrollo sostenible."},
+  {ce:"CE3. Fabricación y materiales",num:"3.3",c:"Manejar a un nivel avanzado simuladores de distintos tipos de sistemas tecnológicos, creando soluciones e interpretando los resultados obtenidos."},
+  {ce:"CE3. Fabricación y materiales",num:"3.4",c:"Fabricar digitalmente prototipos sencillos, obteniendo modelos desde Internet y empleando el software y hardware necesarios con autonomía y creatividad, respetando las licencias de uso y los derechos de autoría."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.1",c:"Describir, representar y comunicar el proceso de creación de un producto desde su diseño hasta su difusión, elaborando documentación técnica y gráfica con la ayuda de herramientas digitales, empleando los formatos y el vocabulario técnico adecuados, de manera colaborativa, tanto presencialmente como en remoto."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.2",c:"Representar gráficamente planos, esquemas, circuitos, y objetos, usando a un nivel avanzado aplicaciones CAD 2D y 3D y software de modelado 2D y 3D, y exportándolos a los formatos adecuados para su intercambio."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.3",c:"Utilizar la representación y expresión gráfica de forma manual y digital en esquemas, circuitos, planos y objetos en dos y tres dimensiones, empleando adecuadamente las perspectivas y respetando la normalización."},
+  {ce:"CE4. Representación y comunicación técnica",num:"4.4",c:"Difundir en entornos virtuales específicamente elegidos la idoneidad de productos desde la mejora de la experiencia de usuario, respetando la «etiqueta digital» (netiqueta) y comunicando interpersonalmente de modo eficaz."},
+  {ce:"CE5. Programación, robótica e IA",num:"5.1",c:"Describir, interpretar y diseñar soluciones a problemas informáticos incorporando secuencias sencillas de introducción a la inteligencia artificial basada en el reconocimiento de textos."},
+  {ce:"CE5. Programación, robótica e IA",num:"5.2",c:"Programar aplicaciones sencillas para distintos dispositivos (ordenadores, dispositivos móviles y otros) empleando los elementos de programación de manera apropiada y aplicando herramientas de edición y módulos de inteligencia artificial que añadan funcionalidades."},
+  {ce:"CE5. Programación, robótica e IA",num:"5.3",c:"Automatizar procesos, máquinas y objetos de manera autónoma, añadiendo funcionalidades con conexión a Internet, mediante el análisis, montaje, construcción, simulación y programación de robots y sistemas de control, implementando módulos de Internet de las Cosas."},
+  {ce:"CE5. Programación, robótica e IA",num:"5.4",c:"Integrar la reevaluación y la depuración de errores como elemento del proceso de aprendizaje, aplicando la realimentación de secuencias de programación, fomentando con ello la autoconfianza y la iniciativa."},
+  {ce:"CE6. Uso seguro de dispositivos y comunicación",num:"6.1",c:"Hacer un uso eficiente y seguro de los dispositivos digitales de comunicación de uso cotidiano en la resolución de problemas sencillos, analizando los componentes y los sistemas de comunicación digital, alámbrica e inalámbrica, conociendo los riesgos y adoptando medidas de seguridad para la protección de datos y equipos."},
+  {ce:"CE6. Uso seguro de dispositivos y comunicación",num:"6.2",c:"Organizar la información de manera estructurada, aplicando técnicas de almacenamiento seguro."},
+  {ce:"CE6. Uso seguro de dispositivos y comunicación",num:"6.3",c:"Gestionar y llevar a cabo un tránsito seguro por la red, aplicando estrategias preventivas y restaurativas frente a las amenazas ligadas a datos en la nube, propiciando el bienestar digital."},
+  {ce:"CE6. Uso seguro de dispositivos y comunicación",num:"6.4",c:"Obtener, manejar y representar datos de diversas fuentes generando informes gráficos con distinto software."},
+  {ce:"CE7. Tecnologías emergentes y sostenibilidad",num:"7.1",c:"Reconocer la influencia de la actividad tecnológica en la sociedad y en la sostenibilidad ambiental a lo largo de su historia, identificando sus aportaciones y repercusiones y valorando su importancia para el desarrollo sostenible."},
+  {ce:"CE7. Tecnologías emergentes y sostenibilidad",num:"7.2",c:"Identificar las aportaciones de las tecnologías emergentes al bienestar, a la igualdad social y a la disminución del impacto ambiental, haciendo un uso responsable y ético de las mismas y ejerciendo una lectura crítica del hecho de la obsolescencia programada."}
+]},
+
+prog4:{name:"Programación Informática 4º ESO",level:"ESO",rows:[
+  {ce:"CE1. Pensamiento computacional y lenguajes",num:"1.1",c:"Identificar la solución óptima de un problema planteado, proponiendo diferentes alternativas a través del pensamiento computacional, y seleccionando de manera argumentada la mejor de ellas."},
+  {ce:"CE1. Pensamiento computacional y lenguajes",num:"1.2",c:"Analizar los diferentes niveles de los lenguajes de programación, distinguiendo las características, necesidad, conveniencia y aplicación de cada uno de ellos."},
+  {ce:"CE2. Programación por bloques",num:"2.1",c:"Utilizar con destreza un entorno de programación gráfica por bloques, enfocando sus potencialidades hacia la generación de juegos y animaciones para ordenadores y otros dispositivos digitales, seleccionando las herramientas más apropiadas para generar nuevo contenido digital de manera creativa, respetando derechos de autor y licencias."},
+  {ce:"CE2. Programación por bloques",num:"2.2",c:"Desarrollar, programar y publicar aplicaciones -apps- en entornos de programación por bloques para dispositivos móviles, seleccionando las herramientas más apropiadas para generar contenido digital de modo creativo, respetando derechos de autor y licencias."},
+  {ce:"CE3. Programación textual (Processing)",num:"3.1",c:"Desarrollar programas en el lenguaje de programación textual de código abierto Processing, gestionando sus potencialidades multimedia, exportando sus archivos finales y depurando los posibles errores sobrevenidos en el diseño del código, atendiendo además a derechos de autor y licencias de uso."}
+]},
+
+dig4:{name:"Digitalización 4º ESO",level:"ESO",rows:[
+  {ce:"CE1. Dispositivos, redes y SO",num:"1.1",c:"Conectar dispositivos de red y gestionar redes locales aplicando los conocimientos y procesos asociados a sistemas de comunicación alámbrica e inalámbrica con una actitud proactiva."},
+  {ce:"CE1. Dispositivos, redes y SO",num:"1.2",c:"Instalar y mantener sistemas operativos configurando sus características en función de sus necesidades personales."},
+  {ce:"CE1. Dispositivos, redes y SO",num:"1.3",c:"Identificar y resolver problemas técnicos sencillos analizando componentes y funciones de los dispositivos digitales, evaluando las soluciones de manera crítica y reformulando el procedimiento, en caso necesario."},
+  {ce:"CE1. Dispositivos, redes y SO",num:"1.4",c:"Configurar y conectar dispositivos IoT y Wearables, midiendo, mandando y recibiendo información a través de Internet."},
+  {ce:"CE2. Contenidos digitales y EPA",num:"2.1",c:"Gestionar el aprendizaje en el ámbito digital, configurando el entorno personal de aprendizaje mediante la integración de recursos digitales de manera autónoma."},
+  {ce:"CE2. Contenidos digitales y EPA",num:"2.2",c:"Buscar, seleccionar y archivar información en función de sus necesidades haciendo uso de las herramientas del entorno personal de aprendizaje con sentido crítico y siguiendo normas básicas de seguridad en la red."},
+  {ce:"CE2. Contenidos digitales y EPA",num:"2.3",c:"Crear y editar a un nivel avanzado documentos de texto y hojas de cálculo, seleccionando las herramientas más apropiadas para crear contenidos y respetando derechos de autor y licencias."},
+  {ce:"CE2. Contenidos digitales y EPA",num:"2.4",c:"Crear, programar, integrar y reelaborar contenidos digitales para dispositivos móviles y web (aplicaciones sencillas y de productividad, realidad virtual, aumentada y mixta) de forma individual o colectiva, seleccionando las herramientas más apropiadas para generar nuevo conocimiento y contenidos digitales de manera creativa, respetando derechos de autor y licencias de uso."},
+  {ce:"CE2. Contenidos digitales y EPA",num:"2.5",c:"Crear y gestionar blogs, seleccionando las herramientas adecuadas para generar contenido de modo creativo, gestionando sus configuraciones, su privacidad y posibilidad de uso compartido, y respetando los derechos de autor y licencias."},
+  {ce:"CE2. Contenidos digitales y EPA",num:"2.6",c:"Editar y crear digitalmente imágenes en forma de mapas de bits, en diversos formatos, a través del uso creativo de herramientas adecuadas, respetando derechos de autor y licencias."},
+  {ce:"CE2. Contenidos digitales y EPA",num:"2.7",c:"Interactuar en espacios virtuales de comunicación y plataformas de aprendizaje colaborativo, compartiendo, publicando y difundiendo información y datos, ejerciendo la responsabilidad en redes, y adaptándose a diferentes audiencias con una actitud participativa y respetuosa."},
+  {ce:"CE3. Seguridad y bienestar digital",num:"3.1",c:"Proteger los datos personales, la reputación y las huellas digitales generadas en Internet, configurando las condiciones de privacidad de las redes sociales y espacios virtuales de trabajo."},
+  {ce:"CE3. Seguridad y bienestar digital",num:"3.2",c:"Configurar y actualizar, contraseñas, sistemas operativos y antivirus de forma periódica en los distintos dispositivos digitales de uso habitual."},
+  {ce:"CE3. Seguridad y bienestar digital",num:"3.3",c:"Identificar y saber reaccionar ante situaciones que representan una amenaza en la red, escogiendo la mejor solución entre diversas opciones, desarrollando prácticas saludables y seguras, y valorando el bienestar físico y mental, tanto personal como colectivo."},
+  {ce:"CE4. Ciudadanía digital crítica",num:"4.1",c:"Hacer un uso ético de los datos y las herramientas digitales, aplicando las normas de etiqueta digital y respetando la privacidad y las licencias de uso y propiedad intelectual en la comunicación, colaboración y participación activa en la red."},
+  {ce:"CE4. Ciudadanía digital crítica",num:"4.2",c:"Reconocer las aportaciones de las tecnologías digitales en las gestiones administrativas (registros y certificados) y el comercio electrónico (formas de pago digital y criptomonedas), siendo consciente de la brecha social de acceso, uso y aprovechamiento de dichas tecnologías para diversos colectivos."},
+  {ce:"CE4. Ciudadanía digital crítica",num:"4.3",c:"Valorar la importancia de la oportunidad, facilidad y libertad de expresión que suponen los medios digitales conectados, analizando de forma crítica los mensajes que se reciben y transmiten teniendo en cuenta su objetividad, ideología, intencionalidad, sesgos y caducidad."},
+  {ce:"CE4. Ciudadanía digital crítica",num:"4.4",c:"Poner en valor el uso y aprovechamiento de las tecnologías digitales para diversos usos colectivos, conociendo la actividad de plataformas de iniciativas ciudadanas, economía colaborativa, cibervoluntariado y comunidades de desarrollo de software y hardware libres."},
+  {ce:"CE4. Ciudadanía digital crítica",num:"4.5",c:"Analizar la necesidad y los beneficios globales de un uso y desarrollo ecosocialmente responsable de las tecnologías digitales, teniendo en cuenta criterios de accesibilidad, sostenibilidad e impacto."}
+]},
+
+tec4:{name:"Tecnología 4º ESO",level:"ESO",rows:[
+  {ce:"CE1. Proyectos, electrónica y neumática",num:"1.1",c:"Idear y planificar soluciones tecnológicas emprendedoras que generen un valor para la comunidad a partir de la observación y el análisis del entorno más cercano, estudiando sus necesidades, requisitos y posibilidades de mejora."},
+  {ce:"CE1. Proyectos, electrónica y neumática",num:"1.2",c:"Aplicar con iniciativa estrategias colaborativas de gestión de proyectos con una perspectiva interdisciplinar y siguiendo un proceso iterativo de validación, desde la fase de ideación hasta la resolución de problemas."},
+  {ce:"CE1. Proyectos, electrónica y neumática",num:"1.3",c:"Abordar la gestión del proyecto de forma creativa, aplicando estrategias y técnicas colaborativas adecuadas, así como métodos de investigación en la ideación de soluciones lo más eficientes, accesibles e innovadoras posibles."},
+  {ce:"CE1. Proyectos, electrónica y neumática",num:"1.4",c:"Aplicar las diversas estrategias de resolución de circuitos de electrónica analógica y digital, aportando soluciones propias a proyectos reales planteados."},
+  {ce:"CE1. Proyectos, electrónica y neumática",num:"1.5",c:"Conocer el funcionamiento de circuitos neumáticos básicos y entender su misión dentro de los sistemas robóticos, realizando montajes físicos o simulados."},
+  {ce:"CE2. Diseño, fabricación y ciclo de vida",num:"2.1",c:"Analizar el diseño de un producto que dé respuesta a una necesidad planteada, evaluando su demanda, evolución y previsión de fin de ciclo de vida con un criterio ético, responsable e inclusivo."},
+  {ce:"CE2. Diseño, fabricación y ciclo de vida",num:"2.2",c:"Fabricar productos y soluciones tecnológicas, aplicando herramientas de diseño asistido, técnicas de elaboración manual, mecánica y digital y utilizando los materiales y recursos mecánicos, eléctricos, electrónicos y digitales adecuados."},
+  {ce:"CE2. Diseño, fabricación y ciclo de vida",num:"2.3",c:"Detectar necesidades en escalas territoriales diversas, desde lo global a lo local, aplicando técnicas de ideación siguiendo estrategias colaborativas o cooperativas de planteamiento de proyectos."},
+  {ce:"CE3. Comunicación técnica",num:"3.1",c:"Intercambiar información y fomentar el trabajo en equipo de manera asertiva, empleando las herramientas digitales adecuadas junto con el vocabulario técnico, símbolos y esquemas de sistemas tecnológicos apropiados."},
+  {ce:"CE3. Comunicación técnica",num:"3.2",c:"Presentar y difundir las propuestas o soluciones tecnológicas de manera efectiva, empleando la entonación, expresión, gestión del tiempo y adaptación adecuada del discurso, así como un lenguaje inclusivo y no sexista."},
+  {ce:"CE3. Comunicación técnica",num:"3.3",c:"Difundir las producciones de acuerdo con el conocimiento de la diferente normativa relacionada con la simbología empleada, la expresión gráfica y la forma de representación de las diferentes partes de un proyecto o solución tecnológica ideada."},
+  {ce:"CE4. Automatización, robótica e IoT",num:"4.1",c:"Diseñar, construir, controlar y/o simular sistemas automáticos programables y robots que sean capaces de realizar tareas de forma autónoma, aplicando conocimientos de mecánica, electrónica, neumática y componentes de los sistemas de control, sensórica, así como otros conocimientos interdisciplinares."},
+  {ce:"CE4. Automatización, robótica e IoT",num:"4.2",c:"Integrar en las máquinas y sistemas tecnológicos aplicaciones informáticas y tecnologías digitales emergentes de control y simulación como Internet de las cosas (IoT), Big Data e Inteligencia Artificial con sentido crítico y ético."},
+  {ce:"CE4. Automatización, robótica e IoT",num:"4.3",c:"Programar a través de ordenadores y dispositivos móviles, utilizando también adecuadamente espacios compartidos y discos virtuales, realizando la tarea de modo colaborativo."},
+  {ce:"CE5. Herramientas digitales y fab. digital",num:"5.1",c:"Resolver tareas propuestas de manera eficiente, mediante el uso y configuración de diferentes aplicaciones y herramientas digitales, aplicando conocimientos interdisciplinares con autonomía."},
+  {ce:"CE5. Herramientas digitales y fab. digital",num:"5.2",c:"Emplear artefactos propios de la fabricación digital, gestionando el software de edición y utilizando con propiedad las impresoras 3D y cortadoras láser."},
+  {ce:"CE6. Tecnología sostenible y ecosocial",num:"6.1",c:"Hacer un uso responsable de la tecnología, mediante el análisis y aplicación de criterios de sostenibilidad y accesibilidad en la selección de materiales y en el diseño de estos, así como en los procesos de fabricación de productos tecnológicos, minimizando el impacto negativo en la sociedad y en el planeta."},
+  {ce:"CE6. Tecnología sostenible y ecosocial",num:"6.2",c:"Analizar los beneficios que, en el cuidado del entorno, aportan la arquitectura bioclimática y el ecotransporte, valorando la contribución de las tecnologías al desarrollo sostenible."},
+  {ce:"CE6. Tecnología sostenible y ecosocial",num:"6.3",c:"Analizar los beneficios que al cuidado del entorno aporta el diseño global de Sistemas de Transporte Inteligente (STI) para movilidad urbana e interurbana, con estrategias como el fomento del transporte eléctrico, valorando la contribución de las tecnologías al desarrollo sostenible."},
+  {ce:"CE6. Tecnología sostenible y ecosocial",num:"6.4",c:"Identificar y valorar la repercusión y los beneficios del desarrollo de proyectos tecnológicos de carácter social poniendo en valor elementos como comunidades abiertas, acciones de voluntariado o proyectos de servicio a la comunidad."}
+]},
+
+// ── BACHILLERATO ──────────────────────────────────────────────
+
+tyi1:{name:"Tecnología e Ingeniería I — 1º Bachillerato",level:"BACH",rows:[
+  {ce:"CE1. Gestión de proyectos y documentación técnica",num:"1.1",c:"Investigar y diseñar proyectos que muestren de forma gráfica la creación y mejora de un producto, seleccionando, referenciando e interpretando información relacionada."},
+  {ce:"CE1. Gestión de proyectos y documentación técnica",num:"1.2",c:"Determinar el ciclo de vida de un producto, calculando su desglose presupuestario en unidades de obra (materiales, medios humanos y medios auxiliares) planificando y aplicando medidas de control de calidad en sus distintas etapas, desde el diseño al transporte y la comercialización, teniendo en consideración estrategias de mejora continua."},
+  {ce:"CE1. Gestión de proyectos y documentación técnica",num:"1.3",c:"Participar en el desarrollo, gestión y coordinación de proyectos de creación y mejora continua de productos viables y socialmente responsables, identificando mejoras y creando prototipos mediante un proceso iterativo, con actitud crítica, creativa y emprendedora."},
+  {ce:"CE1. Gestión de proyectos y documentación técnica",num:"1.4",c:"Elaborar documentación técnica con precisión y rigor, generando diagramas funcionales utilizando medios manuales y/o aplicaciones digitales."},
+  {ce:"CE1. Gestión de proyectos y documentación técnica",num:"1.5",c:"Comunicar de manera eficaz y organizada las ideas y soluciones tecnológicas, empleando el soporte, la terminología y el rigor apropiados."},
+  {ce:"CE1. Gestión de proyectos y documentación técnica",num:"1.6",c:"Colaborar en tareas tecnológicas, escuchando el razonamiento de los demás, aportando al equipo a través del rol asignado y fomentando el bienestar grupal y las relaciones saludables e inclusivas."},
+  {ce:"CE2. Materiales y fabricación digital",num:"2.1",c:"Determinar el ciclo de vida de un producto, planificando y aplicando medidas de control de calidad en sus distintas etapas, desde el diseño a la comercialización, teniendo en consideración estrategias de mejora continua."},
+  {ce:"CE2. Materiales y fabricación digital",num:"2.2",c:"Seleccionar los materiales, tradicionales o de nueva generación, adecuados para la fabricación de productos de calidad basándose en sus características técnicas y atendiendo a criterios de sostenibilidad de manera ética y responsable."},
+  {ce:"CE2. Materiales y fabricación digital",num:"2.3",c:"Fabricar modelos o prototipos, generándolos mediante su diseño con las aplicaciones digitales y/o adaptándolos de repositorios existentes de manera creativa, respetando derechos de autor y licencias, empleando las técnicas de fabricación aditiva más adecuadas y aplicando los criterios técnicos y de sostenibilidad necesarios para optimizar el uso de impresoras 3D."},
+  {ce:"CE3. Herramientas digitales y CAD-CAM",num:"3.1",c:"Resolver tareas propuestas y funciones asignadas de manera óptima, mediante el uso y configuración de diferentes herramientas digitales, aplicando conocimientos interdisciplinares con autonomía."},
+  {ce:"CE3. Herramientas digitales y CAD-CAM",num:"3.2",c:"Utilizar aplicaciones CAD-CAE-CAM de modo avanzado para el diseño de productos, empleando técnicas avanzadas de modelado y exportando los archivos finales a formatos digitales diversos en función del destino de dichos archivos."},
+  {ce:"CE3. Herramientas digitales y CAD-CAM",num:"3.3",c:"Realizar la presentación de proyectos empleando aplicaciones digitales adecuadas."},
+  {ce:"CE4. Sistemas mecánicos, eléctricos y electrónicos",num:"4.1",c:"Resolver problemas asociados a sistemas e instalaciones mecánicas, aplicando fundamentos de mecanismos de transmisión y transformación de movimientos, soporte y unión al desarrollo de montajes o simulaciones, bajo estándares de seguridad."},
+  {ce:"CE4. Sistemas mecánicos, eléctricos y electrónicos",num:"4.2",c:"Resolver problemas asociados a sistemas e instalaciones eléctricas y electrónicas, aplicando fundamentos de corriente continua y máquinas eléctricas al desarrollo de montajes o simulaciones, bajo estándares de seguridad."},
+  {ce:"CE5. Programación, robótica y automatización",num:"5.1",c:"Controlar el funcionamiento de sistemas tecnológicos y robóticos, utilizando lenguajes de programación y aplicando las posibilidades que ofrecen las tecnologías emergentes, tales como Inteligencia Artificial, Telemetría, Internet de las cosas, o Big Data, entre otras."},
+  {ce:"CE5. Programación, robótica y automatización",num:"5.2",c:"Automatizar, programar y evaluar movimientos de robots, mediante la modelización, la aplicación de algoritmos sencillos y el uso de herramientas informáticas."},
+  {ce:"CE5. Programación, robótica y automatización",num:"5.3",c:"Conocer y comprender conceptos básicos de programación textual, mostrando el progreso paso a paso de la ejecución de un programa a partir de un estado inicial y prediciendo su estado final tras la ejecución."},
+  {ce:"CE6. Tecnología sostenible y energía",num:"6.1",c:"Evaluar los distintos sistemas de generación de energía eléctrica y mercados energéticos, estudiando sus características, calculando sus magnitudes y valorando su eficiencia."},
+  {ce:"CE6. Tecnología sostenible y energía",num:"6.2",c:"Analizar las diferentes instalaciones de una vivienda desde el punto de vista de su eficiencia energética, buscando aquellas opciones más comprometidas con la sostenibilidad y fomentando un uso responsable de las mismas."},
+  {ce:"CE6. Tecnología sostenible y energía",num:"6.3",c:"Seleccionar y evaluar aquellos materiales y elementos más eficientes desde el punto de la sostenibilidad energética en construcción, dimensionando costes de instalación y estableciendo periodos de amortización para las distintas opciones."}
+]},
+
+tyi2:{name:"Tecnología e Ingeniería II — 2º Bachillerato",level:"BACH",rows:[
+  {ce:"CE1. Proyectos de I+D y gestión de equipos",num:"1.1",c:"Desarrollar proyectos de investigación e innovación con el fin de crear y mejorar productos de forma continua, utilizando modelos de gestión cooperativos y flexibles."},
+  {ce:"CE1. Proyectos de I+D y gestión de equipos",num:"1.2",c:"Comunicar y difundir de forma clara y comprensible el proyecto definido, elaborándolo y presentándolo con la documentación técnica necesaria."},
+  {ce:"CE1. Proyectos de I+D y gestión de equipos",num:"1.3",c:"Perseverar en la consecución de objetivos en situaciones de incertidumbre, identificando y gestionando emociones, aceptando y aprendiendo de la crítica razonada y utilizando el error como parte del proceso de aprendizaje."},
+  {ce:"CE2. Materiales, ensayos e impacto ambiental",num:"2.1",c:"Analizar la idoneidad de los materiales técnicos en la fabricación de productos sostenibles y de calidad, en función de los resultados de sus ensayos, estudiando su estructura interna, propiedades, tratamientos de modificación y mejora de sus propiedades."},
+  {ce:"CE2. Materiales, ensayos e impacto ambiental",num:"2.2",c:"Identificar las características de los diagramas de equilibrio en aleaciones metálicas, distinguiendo puntos, líneas y fases de importancia de cara a sus cualidades tecnológicas y calculando las proporciones de componentes."},
+  {ce:"CE2. Materiales, ensayos e impacto ambiental",num:"2.3",c:"Elaborar informes sencillos en forma de matrices de evaluación de impacto ambiental, identificando los factores de impacto, valorando sus efectos y proponiendo medidas correctoras."},
+  {ce:"CE3. Herramientas digitales avanzadas",num:"3.1",c:"Resolver problemas asociados a las distintas fases del desarrollo y gestión de un proyecto (diseño, simulación y montaje), utilizando las herramientas adecuadas que proveen las aplicaciones digitales."},
+  {ce:"CE3. Herramientas digitales avanzadas",num:"3.2",c:"Presentar y difundir proyectos, empleando las aplicaciones digitales más adecuadas."},
+  {ce:"CE4. Mecánica, electricidad, neumática e hidráulica",num:"4.1",c:"Calcular y montar estructuras sencillas, determinando los tipos de cargas, dimensionando las reacciones y tensiones a las que se puedan ver sometidas, determinando su estabilidad y el uso de perfiles metálicos concretos en construcción."},
+  {ce:"CE4. Mecánica, electricidad, neumática e hidráulica",num:"4.2",c:"Analizar las máquinas térmicas: máquinas frigoríficas, bombas de calor y motores térmicos, comprendiendo su funcionamiento y realizando simulaciones y cálculos básicos sobre su eficiencia o rendimiento."},
+  {ce:"CE4. Mecánica, electricidad, neumática e hidráulica",num:"4.3",c:"Interpretar y solucionar problemas y esquemas de sistemas neumáticos e hidráulicos, comprendiendo y documentando el funcionamiento de cada uno de sus elementos y del sistema en su totalidad, resolviendo numéricamente los cálculos necesarios para un adecuado funcionamiento e implementando de modo físico o simulado."},
+  {ce:"CE4. Mecánica, electricidad, neumática e hidráulica",num:"4.4",c:"Interpretar y resolver circuitos de corriente alterna, identificando sus elementos y comprendiendo su funcionamiento y utilización industrial, acometiendo los cálculos numéricos adecuados para asegurar su funcionamiento real y simulado."},
+  {ce:"CE4. Mecánica, electricidad, neumática e hidráulica",num:"4.5",c:"Experimentar y diseñar circuitos combinacionales y secuenciales físicos y simulados aplicando fundamentos de la electrónica digital, comprendiendo su funcionamiento en el diseño de soluciones tecnológicas."},
+  {ce:"CE5. Sistemas automáticos e informática emergente",num:"5.1",c:"Comprender y simular el funcionamiento de los procesos tecnológicos basados en sistemas automáticos de lazo abierto y cerrado, aplicando técnicas de simplificación y analizando su estabilidad."},
+  {ce:"CE5. Sistemas automáticos e informática emergente",num:"5.2",c:"Conocer y evaluar sistemas informáticos emergentes y sus implicaciones en la seguridad de los datos, analizando modelos existentes."},
+  {ce:"CE6. Ingeniería sostenible",num:"6.1",c:"Analizar los distintos sistemas de ingeniería desde el punto de vista de la responsabilidad social y la sostenibilidad, estudiando las características de eficiencia energética asociadas a los materiales y a los procesos de fabricación."}
+]},
+
+tic1:{name:"TIC I — Tecnologías de la Información y la Comunicación (1º Bach)",level:"BACH",rows:[
+  {ce:"CE1. Publicación y difusión de contenidos multimedia",num:"1.1",c:"Editar webs multimedia que comuniquen eficazmente una idea, utilizando editores web basados en sistemas de gestión de contenidos (Content Management System – CMS) y edición de HTML."},
+  {ce:"CE1. Publicación y difusión de contenidos multimedia",num:"1.2",c:"Crear presentaciones multimedia que difundan eficazmente una idea, haciendo uso de herramientas en la nube (Cloud Computing)."},
+  {ce:"CE1. Publicación y difusión de contenidos multimedia",num:"1.3",c:"Maquetar documentos tales como folletos, tarjetas de visita o infografías, entre otros, que comuniquen de modo visualmente eficaz una idea, empleando herramientas en la nube (Cloud Computing)."},
+  {ce:"CE1. Publicación y difusión de contenidos multimedia",num:"1.4",c:"Crear y publicar archivos de audio y vídeo digitales que comuniquen eficazmente una idea, trabajando con editores de escritorio y en la nube, y alojando contenidos en plataformas de almacenamiento web de audio y vídeo."},
+  {ce:"CE2. Entorno personal de aprendizaje digital",num:"2.1",c:"Diseñar logotipos que constituyan la identidad digital o marca de una idea emprendedora, utilizando software adecuado para la edición de imágenes vectoriales en dos dimensiones."},
+  {ce:"CE2. Entorno personal de aprendizaje digital",num:"2.2",c:"Diseñar espacios y equipamientos adecuados para la puesta en marcha de una idea emprendedora, haciendo uso de software de edición de gráficos vectoriales en tres dimensiones."},
+  {ce:"CE2. Entorno personal de aprendizaje digital",num:"2.3",c:"Conocer los procedimientos de micromecenazgo a través de medios digitales, valorando su papel en la consecución de objetivos asociados a ideas emprendedoras, planteados de modo colectivo."},
+  {ce:"CE3. Programación interactiva (Processing / bloques)",num:"3.1",c:"Desarrollar programas haciendo uso de lenguajes de programación y entornos integrados de desarrollo básicos, respetando la sintaxis y depurando los posibles errores, haciendo hincapié en sus potencialidades multimedia y su interactividad con el usuario, para crear proyectos visuales de propósito lúdico."}
+]},
+
+tic2:{name:"TIC II — Tecnologías de la Información y la Comunicación (2º Bach)",level:"BACH",rows:[
+  {ce:"CE1. Web avanzada, multimedia colaborativa y geolocalización",num:"1.1",c:"Generar sitios web de un nivel avanzado con contenido multimedia, usando edición de código HTML, CSS y JavaScript, depurando errores, integrando widgets externos, optimizando la experiencia de usuario y alojando el contenido en servidores web utilizando sistemas de transferencia de archivos."},
+  {ce:"CE1. Web avanzada, multimedia colaborativa y geolocalización",num:"1.2",c:"Publicar contenidos web breves (textos, fotos, diálogos, links, citaciones, vídeo y música) de forma rápida, visual y comunicativamente eficaz, usando plataformas online de microblogging, optimizando la experiencia de usuario y ofreciendo la posibilidad de interactuar con otras plataformas y redes sociales."},
+  {ce:"CE1. Web avanzada, multimedia colaborativa y geolocalización",num:"1.3",c:"Crear contenidos multimedia a través de entornos colaborativos (Cloud Computing), usando de modo eficaz plataformas online que permitan la edición multiusuario, la revisión, el control de cambios y los comentarios de retroalimentación."},
+  {ce:"CE1. Web avanzada, multimedia colaborativa y geolocalización",num:"1.4",c:"Insertar eficazmente geolocalizaciones en webs creadas con lenguaje HTML, empleando interfaces de programación de aplicaciones que faciliten la generación de código y ofrezcan una adecuada experiencia de usuario."},
+  {ce:"CE2. Bases de datos, maquetación y realidad aumentada",num:"2.1",c:"Crear una base de datos previamente diseñada, usando herramientas adecuadas, y prestando atención a la entrada, la salida, la integridad y la seguridad de los datos, respetando, además, las licencias y derechos de autor."},
+  {ce:"CE2. Bases de datos, maquetación y realidad aumentada",num:"2.2",c:"Maquetar documentos eficientes en lo que a su capacidad comunicativa se refiere, haciendo uso de programas adecuados, y respetando las licencias y los derechos de autor."},
+  {ce:"CE2. Bases de datos, maquetación y realidad aumentada",num:"2.3",c:"Crear aplicaciones de realidad aumentada a partir de marcadores, activadores y conexiones a Internet, incorporando elementos propios de la realidad virtual, discriminando los diversos usos de estas aplicaciones, optimizando la experiencia de usuario, y respetando las licencias y los derechos de autor."},
+  {ce:"CE3. Programación textual y machine learning",num:"3.1",c:"Desarrollar programas en un lenguaje de programación textual, empleando diversos entornos integrados de desarrollo, respetando su sintaxis y depurando los posibles errores, prestando especial atención a los derechos de autor y a las licencias."},
+  {ce:"CE3. Programación textual y machine learning",num:"3.2",c:"Desarrollar aplicaciones propias del aprendizaje automático (machine learning), reconociendo patrones en textos, números, imágenes y sonidos, utilizando las herramientas adecuadas y exportando el modelo final a aplicaciones."}
+]}
+
+}; // end DATA
+
+// ── STATE ────────────────────────────────────────────────────
+let curKey = null;
+let assigned = {1:new Set(), 2:new Set(), 3:new Set()};
+let sdaSelected = [];
+
+// ── SELECTORS ────────────────────────────────────────────────
+const subSel  = document.getElementById('subSel');
+const tbody   = document.getElementById('tbody');
+const lempty  = document.getElementById('lempty');
+const twrap   = document.getElementById('twrap');
+const ltitle  = document.getElementById('ltitle');
+const ptotal  = document.getElementById('ptotal');
+const psel    = document.getElementById('psel');
+const plevel  = document.getElementById('plevel');
+
+// ── SUBJECT CHANGE ───────────────────────────────────────────
+subSel.addEventListener('change', e => {
+  const k = e.target.value;
+  if (!k) { reset(); return; }
+  curKey = k;
+  const d = DATA[k];
+  ltitle.textContent = d.name;
+  ptotal.textContent = d.rows.length + ' criterios'; ptotal.style.display='inline';
+  psel.style.display = 'none';
+  plevel.textContent = d.level; plevel.className = 'pill '+(d.level==='BACH'?'bach':'eso'); plevel.style.display='inline';
+  renderTable(d.rows);
+  lempty.style.display = 'none'; twrap.style.display = 'block';
+  document.getElementById('bmat').textContent = d.name;
+});
+
+function reset() {
+  curKey = null;
+  ltitle.textContent = 'Selecciona una materia en el menú superior';
+  ptotal.style.display = psel.style.display = plevel.style.display = 'none';
+  lempty.style.display = 'flex'; twrap.style.display = 'none';
+  document.getElementById('bmat').textContent = '—';
+}
+
+// ── RENDER TABLE ─────────────────────────────────────────────
+function renderTable(rows) {
+  tbody.innerHTML = '';
+  let lastCe = null;
+  rows.forEach((r, i) => {
+    const newCe = r.ce !== lastCe; lastCe = r.ce;
+    const tr = document.createElement('tr');
+    if (newCe) tr.classList.add('new-ce');
+    tr.innerHTML = `
+      <td class="c-sel"><input type="checkbox" class="cbx" data-i="${i}" onchange="onCheck()"></td>
+      <td class="c-num"><span class="nbadge">${r.num}</span></td>
+      <td class="c-ce">${newCe ? r.ce : ''}</td>
+      <td class="c-txt">${r.c}</td>
+      <td class="c-t"><div class="tbtns">
+        <button class="tb b1" onclick="addTo(1,${i})" title="Añadir a T1">T1</button>
+        <button class="tb b2" onclick="addTo(2,${i})" title="Añadir a T2">T2</button>
+        <button class="tb b3" onclick="addTo(3,${i})" title="Añadir a T3">T3</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function onCheck() {
+  const n = document.querySelectorAll('.cbx:checked').length;
+  psel.textContent = n + ' sel.'; psel.style.display = n > 0 ? 'inline' : 'none';
+}
+
+function selectAll() {
+  document.querySelectorAll('.cbx').forEach(c => c.checked = true);
+  onCheck();
+}
+
+// ── PLANNER ──────────────────────────────────────────────────
+function addTo(t, i) {
+  if (!curKey || assigned[t].has(i)) return;
+  assigned[t].add(i);
+  const r = DATA[curKey].rows[i];
+  const drop = document.getElementById('drop'+t);
+  document.getElementById('en'+t).style.display = 'none';
+  const card = document.createElement('div');
+  card.className = 'cc c'+t; card.dataset.idx = i;
+  card.innerHTML = `<div class="cn">${r.num}</div><div class="cce">${r.ce}</div><div class="ct">${r.c}</div>
+    <button class="xbtn" onclick="removeFrom(${t},${i},this.parentElement)" title="Quitar">✕</button>`;
+  drop.appendChild(card);
+  updateStats();
+}
+
+function removeFrom(t, i, el) {
+  assigned[t].delete(i); el.remove();
+  if (!document.getElementById('drop'+t).querySelector('.cc')) document.getElementById('en'+t).style.display='flex';
+  updateStats();
+}
+
+function resetPlanner() {
+  if (!confirm('¿Borrar toda la temporalización?')) return;
+  [1,2,3].forEach(t => {
+    assigned[t].clear();
+    document.getElementById('drop'+t).querySelectorAll('.cc').forEach(c=>c.remove());
+    document.getElementById('en'+t).style.display = 'flex';
+  });
+  updateStats();
+}
+
+function updateStats() {
+  const tot = [1,2,3].reduce((s,t)=>s+assigned[t].size,0);
+  document.getElementById('btot').textContent = tot;
+  [1,2,3].forEach(t => {
+    document.getElementById('bt'+t).textContent = assigned[t].size;
+    document.getElementById('cnt'+t).textContent = assigned[t].size;
+  });
+}
+
+// ── SdA OVERLAY ───────────────────────────────────────────────
+const SCENARIOS = [
+  {
+    title:"ECO-VILLAGE 2080",
+    narr:"El municipio convoca un concurso de soluciones tecnológicas para hacer sostenible el barrio. Los equipos de estudiantes asumen el rol de startups que deben investigar, diseñar, prototipar y presentar su propuesta ante un jurado.",
+    meto:["Aprendizaje Basado en Proyectos (ABP)","Design Thinking","Trabajo cooperativo en equipos de 3-4"],
+    dur:"10-12 sesiones de 55 min",
+    agrup:"Grupos heterogéneos de 3-4 alumnos"
+  },
+  {
+    title:"HACKATHON SOLIDARIO",
+    narr:"48 horas para resolver un reto real: el alumnado trabaja contra reloj para crear una solución tecnológica que dé respuesta a una necesidad del entorno cercano. Un jurado evalúa el producto y la presentación.",
+    meto:["Aprendizaje por retos","Metodología Agile / Scrum","Presentación oral y defensa"],
+    dur:"8-10 sesiones de 55 min",
+    agrup:"Parejas o tríos"
+  },
+  {
+    title:"LAB DE INNOVACIÓN CyL",
+    narr:"El aula se transforma en un laboratorio de innovación regional. Cada equipo investiga un problema tecnológico real de Castilla y León, propone una solución, la construye o simula y la comunica a la comunidad educativa.",
+    meto:["Investigación-acción","Aprendizaje Basado en Problemas (ABP)","Coevaluación entre equipos"],
+    dur:"10-14 sesiones de 55 min",
+    agrup:"Grupos de 3-5 alumnos"
+  }
+];
+
+function openSdA() {
+  const checks = document.querySelectorAll('.cbx:checked');
+  if (!checks.length) { alert('Selecciona al menos un criterio de evaluación para generar la SdA.'); return; }
+  sdaSelected = Array.from(checks).map(c => DATA[curKey].rows[parseInt(c.dataset.i)]);
+  const sc = SCENARIOS[Math.floor(Math.random()*SCENARIOS.length)];
+  const subName = DATA[curKey].name;
+  buildOverview(sc, subName);
+  buildSessions(sc, sdaSelected);
+  buildRubric(sdaSelected);
+  buildExam(sdaSelected);
+  document.getElementById('sda-h').textContent = sc.title + ' · ' + subName;
+  switchTab('overview');
+  document.getElementById('sda-overlay').classList.add('open');
+}
+function closeSdA() { document.getElementById('sda-overlay').classList.remove('open'); }
+
+function switchTab(id) {
+  document.querySelectorAll('.stab').forEach((b,i)=>{
+    const ids = ['overview','sessions','rubric','exam'];
+    b.classList.toggle('active', ids[i]===id);
+  });
+  document.querySelectorAll('.sda-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+// ── TAB 1: OVERVIEW ──────────────────────────────────────────
+function buildOverview(sc, subName) {
+  const metoHtml = sc.meto.map(m=>`<span class="meto-badge">${m}</span>`).join('');
+  const critHtml = sdaSelected.map(r=>`
+    <div class="sda-crit-item">
+      <div class="cn">${r.num} — ${r.ce}</div>
+      <div class="ct">${r.c}</div>
+    </div>`).join('');
+  document.getElementById('tab-overview').innerHTML = `
+    <div class="sda-title-big">${sc.title}</div>
+    <div class="sda-narr">${sc.narr}</div>
+    <div class="sda-grid">
+      <div class="sda-block">
+        <h5>Datos de la situación</h5>
+        <p style="font-size:11px;color:var(--tx2);line-height:1.7">
+          <strong style="color:var(--tx)">Materia:</strong> ${subName}<br>
+          <strong style="color:var(--tx)">Duración estimada:</strong> ${sc.dur}<br>
+          <strong style="color:var(--tx)">Agrupamiento:</strong> ${sc.agrup}<br>
+          <strong style="color:var(--tx)">Metodología:</strong><br>${metoHtml}
+        </p>
+      </div>
+      <div class="sda-block">
+        <h5>Producto final esperado</h5>
+        <p style="font-size:11px;color:var(--tx2);line-height:1.7">
+          El alumnado entregará un <strong style="color:var(--tx)">portfolio de evidencias</strong> que incluya: 
+          documentación técnica del proceso, prototipo o simulación funcional, y una 
+          <strong style="color:var(--tx)">presentación oral</strong> ante el grupo con defensa de las decisiones tomadas.
+        </p>
+      </div>
+    </div>
+    <div class="sda-block" style="margin-top:12px">
+      <h5>Criterios de evaluación vinculados — Texto literal BOCyL</h5>
+      ${critHtml}
+    </div>`;
+}
+
+// ── TAB 2: SESSIONS ──────────────────────────────────────────
+function buildSessions(sc, crits) {
+  const n = crits.length;
+  // Generate session plan based on criteria count
+  const plans = [
+    {title:"Lanzamiento y contextualización",dur:"55 min",meto:"Gamificación / Flipped Classroom",
+      fases:[
+        {name:"Activación (10 min)",items:["Presentación del reto mediante vídeo o caso real","Lluvia de ideas grupal: ¿qué sabemos ya? ¿qué necesitamos?"]},
+        {name:"Desarrollo (35 min)",items:["Lectura y análisis del briefing del proyecto","Formación de equipos y asignación de roles (gestor, diseñador, técnico, comunicador)","Inicio del diario de proyecto (portfolio digital)"]},
+        {name:"Cierre (10 min)",items:["Puesta en común de dudas","El docente presenta la rúbrica de evaluación y el calendario de entregas"]}
+      ]
+    },
+    {title:"Investigación y análisis del problema",dur:"55 min",meto:"Aprendizaje Basado en Investigación",
+      fases:[
+        {name:"Activación (5 min)",items:["Revisión del diario de proyecto","Recordatorio de criterios a trabajar en esta sesión: "+crits.slice(0,Math.ceil(n/3)).map(r=>r.num).join(', ')]},
+        {name:"Desarrollo (40 min)",items:["Búsqueda guiada de información en fuentes contrastadas (mínimo 3 fuentes)","Análisis de productos similares existentes: qué funciona, qué mejoraría","Elaboración de un mapa mental o infografía con los hallazgos del equipo"]},
+        {name:"Cierre (10 min)",items:["Exposición de 2 min por equipo de su hipótesis de solución","Feedback del docente y compañeros"]}
+      ]
+    },
+    {title:"Ideación y diseño de la solución",dur:"55 min",meto:"Design Thinking – fase Idear",
+      fases:[
+        {name:"Activación (10 min)",items:["Técnica '6-3-5': cada persona del equipo genera 3 ideas en 5 minutos","Votación de ideas y selección de la propuesta final"]},
+        {name:"Desarrollo (35 min)",items:["Elaboración de bocetos y croquis o wireframes de la solución","Definición de materiales, herramientas o tecnologías a utilizar","Planificación de tareas con diagrama de Gantt simplificado"]},
+        {name:"Cierre (10 min)",items:["Revisión docente de la viabilidad de cada propuesta","Ajustes y validación antes de pasar a la fase de construcción"]}
+      ]
+    },
+    {title:"Construcción y prototipado",dur:"55 min",meto:"Maker / Fabricación digital",
+      fases:[
+        {name:"Activación (5 min)",items:["Reparto de material / apertura de herramientas digitales","Recordatorio de normas de seguridad y uso del taller o aula de informática"]},
+        {name:"Desarrollo (40 min)",items:["Construcción del prototipo, programación o simulación según la materia","El docente rota por los equipos: preguntas guía en lugar de respuestas directas","Registro fotográfico/vídeo del proceso para el portfolio"]},
+        {name:"Cierre (10 min)",items:["Test preliminar del prototipo: ¿funciona según lo diseñado?","Identificación de fallos y propuesta de mejoras para la siguiente sesión"]}
+      ]
+    },
+    {title:"Revisión, ajuste y mejora iterativa",dur:"55 min",meto:"Scrum / Retrospectiva",
+      fases:[
+        {name:"Activación (10 min)",items:["Stand-up de 2 min por equipo: ¿qué logramos? ¿qué bloquea? ¿qué haremos hoy?"]},
+        {name:"Desarrollo (35 min)",items:["Corrección de errores detectados en la sesión anterior","Integración de feedback recibido","Segunda versión del prototipo o ajuste del código/diseño","Actualización del portfolio con la documentación técnica"]},
+        {name:"Cierre (10 min)",items:["Autoevaluación individual: ficha de metacognición (¿qué aprendí hoy?, ¿cómo lo aprendí?)","Preparación del esquema para la sesión de presentación"]}
+      ]
+    },
+    {title:"Presentación y defensa del proyecto",dur:"55 min",meto:"Exposición oral + coevaluación",
+      fases:[
+        {name:"Activación (5 min)",items:["Sorteo del orden de presentaciones","Distribución de la rúbrica de coevaluación al alumnado"]},
+        {name:"Desarrollo (40 min)",items:["Cada equipo dispone de 5-7 min de presentación + 2 min de preguntas","El docente y los compañeros evalúan con la rúbrica en tiempo real","Se registran las fortalezas y áreas de mejora de cada presentación"]},
+        {name:"Cierre (10 min)",items:["Reflexión colectiva: qué proyectos han resultado más innovadores y por qué","El docente recoge los portfolios para la evaluación final"]}
+      ]
+    }
+  ];
+
+  const html = plans.map((p,i)=>`
+    <div class="session-card">
+      <div class="session-hd" onclick="toggleSession(this)">
+        <span class="snum">${i+1}</span>
+        <h4>${p.title}</h4>
+        <span class="sdur">⏱ ${p.dur}</span>
+        <span class="meto-badge">${p.meto}</span>
+        <span class="sarr">▾</span>
+      </div>
+      <div class="session-body">
+        ${p.fases.map(f=>`
+          <div class="sphase">
+            <h6>${f.name}</h6>
+            <ul>${f.items.map(it=>`<li>${it}</li>`).join('')}</ul>
+          </div>`).join('')}
+        <p style="margin-top:10px;font-size:10px;color:var(--tx3);font-style:italic">
+          💡 Recursos sugeridos: documentación técnica del BOCyL, herramientas del aula, portfolio digital del alumno.
+        </p>
+      </div>
+    </div>`).join('');
+  document.getElementById('tab-sessions').innerHTML = `
+    <p style="font-size:11px;color:var(--tx3);margin-bottom:12px;font-style:italic">
+      Propuesta de ${plans.length} sesiones de 55 min. Despliega cada sesión para ver la temporalización detallada, metodología y actividades.
+    </p>${html}`;
+}
+
+function toggleSession(hd) {
+  hd.classList.toggle('open');
+  hd.nextElementSibling.classList.toggle('open');
+}
+
+// ── TAB 3: RÚBRICA ──────────────────────────────────────────
+function buildRubric(crits) {
+  const rows = crits.map(r=>`
+    <tr>
+      <td>${r.num}<br><small style="font-weight:400;color:var(--tx3)">${r.ce}</small></td>
+      <td class="exc">Demuestra plena autonomía. El producto es innovador, riguroso y bien fundamentado. Supera los requisitos con evidencias sólidas. <span class="score-chip">9-10</span></td>
+      <td class="suf">Cumple el criterio con corrección. El producto es funcional y adecuado, con pequeñas imprecisiones no esenciales. <span class="score-chip">7-8</span></td>
+      <td class="mei">Cumple parcialmente. Hay errores relevantes o falta de profundidad. Necesita guía para completar la tarea. <span class="score-chip">5-6</span></td>
+      <td class="ins">No alcanza el criterio. El producto es incompleto, incorrecto o no entregado. <span class="score-chip">1-4</span></td>
+    </tr>`).join('');
+  document.getElementById('tab-rubric').innerHTML = `
+    <p style="font-size:11px;color:var(--tx3);margin-bottom:12px">
+      Rúbrica analítica generada para los criterios seleccionados. Cada criterio se pondera de forma independiente. 
+      <strong style="color:var(--tx2)">Instrumento de evaluación:</strong> Portfolio + Prototipo + Presentación oral.
+    </p>
+    <div class="rubric-wrap">
+      <table class="rubric">
+        <thead><tr>
+          <th style="width:18%">Criterio</th>
+          <th style="width:21%">Excelente / Notable alto<span class="score-chip">9-10</span></th>
+          <th style="width:21%">Notable / Bien<span class="score-chip">7-8</span></th>
+          <th style="width:21%">Suficiente / Aprobado<span class="score-chip">5-6</span></th>
+          <th style="width:19%">Insuficiente<span class="score-chip">1-4</span></th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="sda-block" style="margin-top:14px">
+      <h5>Distribución del peso evaluador</h5>
+      <p style="font-size:11px;color:var(--tx2);line-height:1.8">
+        🗂 <strong style="color:var(--tx)">Portfolio de evidencias:</strong> 40% — Incluye bocetos, documentación técnica, registro del proceso y autoevaluación.<br>
+        🔧 <strong style="color:var(--tx)">Prototipo / Producto final:</strong> 40% — Funcionalidad, rigor técnico, creatividad y sostenibilidad.<br>
+        🎤 <strong style="color:var(--tx)">Presentación oral y defensa:</strong> 20% — Claridad, uso de vocabulario técnico y capacidad de respuesta.
+      </p>
+    </div>`;
+}
+
+// ── TAB 4: EXAMEN / PRUEBA ──────────────────────────────────
+function buildExam(crits) {
+  const qs = crits.map((r,i)=>{
+    const tipo = i%3===0 ? 'Pregunta de desarrollo' : i%3===1 ? 'Pregunta práctica / aplicada' : 'Pregunta de análisis crítico';
+    const peso = Math.round(100/crits.length);
+    return `
+      <div class="exam-q">
+        <div class="qt"><span>${tipo} — Criterio ${r.num}</span><span class="score-chip">${peso} pts</span></div>
+        <p>${generateQuestion(r)}</p>
+        <div class="ans">
+          💡 Indicador de logro: El alumno demuestra que ha alcanzado el criterio <strong>${r.num}</strong> 
+          (${r.ce}) cuando su respuesta incluye los conceptos clave del BOCyL y los aplica correctamente al contexto planteado.
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('tab-exam').innerHTML = `
+    <p style="font-size:11px;color:var(--tx3);margin-bottom:14px">
+      Prueba escrita / práctica de evaluación individual. Duración orientativa: <strong style="color:var(--tx2)">55 min</strong>. 
+      Puede complementarse o sustituirse por una prueba práctica en el aula de informática o taller.
+    </p>
+    ${qs}
+    <div class="sda-block" style="margin-top:14px">
+      <h5>Instrucciones para el docente</h5>
+      <p style="font-size:11px;color:var(--tx2);line-height:1.8">
+        Adapta las preguntas al contexto concreto trabajado en el aula. 
+        Para materias de Bachillerato, añade ejercicios numéricos específicos (cálculo de circuitos, diagramas, etc.). 
+        Se recomienda incluir al menos una pregunta de aplicación práctica o resolución de un caso real.
+        Los criterios de corrección deben comunicarse al alumnado con antelación.
+      </p>
+    </div>`;
+}
+
+function generateQuestion(r) {
+  const num = r.num;
+  const c = r.c;
+  // Extract key verb and context from criterion text for a relevant question
+  const verbs = ['Analiza','Diseña','Explica','Compara','Justifica','Desarrolla','Evalúa','Describe'];
+  const v = verbs[parseInt(num.replace('.',''))%verbs.length];
+  // Pick a contextualised question based on criterion content
+  if (c.includes('sosten')) return `${v} cómo aplicarías criterios de sostenibilidad en el proyecto trabajado en clase. ¿Qué decisiones tomarías en cuanto a materiales y proceso de fabricación para reducir el impacto ambiental? Justifica tu respuesta referenciando el ciclo de vida del producto.`;
+  if (c.includes('program')) return `${v} el algoritmo o código necesario para resolver el siguiente problema: [describe aquí un problema concreto del proyecto]. Incluye el diagrama de flujo o pseudocódigo antes del código final, e indica cómo depurarías los errores que puedan aparecer.`;
+  if (c.includes('circuito') || c.includes('eléctric')) return `Dado el siguiente circuito [incluir esquema], ${v.toLowerCase()} su funcionamiento, calcula las magnitudes eléctricas principales y justifica la elección de los componentes desde el punto de vista técnico y de seguridad.`;
+  if (c.includes('material')) return `${v} las propiedades de los materiales que utilizarías para fabricar el producto diseñado en el proyecto. Compara al menos dos alternativas y argumenta cuál es la más adecuada atendiendo a criterios técnicos, económicos y medioambientales.`;
+  if (c.includes('segur') || c.includes('privac')) return `Ante el siguiente escenario digital [describe una situación de riesgo], ${v.toLowerCase()} las medidas de protección que aplicarías, indicando herramientas concretas y el motivo de cada decisión. ¿Qué normativa o buenas prácticas respaldan tu respuesta?`;
+  if (c.includes('represent') || c.includes('gráfic')) return `Realiza la representación gráfica (vistas, planos o esquema) del elemento siguiente: [adjuntar objeto o circuito]. Aplica la normalización UNE correspondiente, indica escala y añade la acotación necesaria para su fabricación.`;
+  if (c.includes('web') || c.includes('HTML') || c.includes('digital')) return `${v} el proceso que seguirías para crear y publicar un sitio web que responda al siguiente encargo: [descripción del cliente]. Indica las herramientas utilizadas, las decisiones de diseño y cómo optimizarías la experiencia de usuario.`;
+  // Default
+  return `${v} cómo has aplicado el siguiente criterio en el proyecto de aula: "${c.substring(0,120)}…". Proporciona al menos un ejemplo concreto extraído de tu trabajo y valora qué mejorarías si repitieras el proceso.`;
+}
+
+// ── KEYBOARD & CLICK OUTSIDE ─────────────────────────────────
+document.getElementById('sda-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('sda-overlay')) closeSdA();
+});
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeSdA(); });
+</script>
+</body>
+</html>
